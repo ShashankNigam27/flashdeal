@@ -2,3 +2,4 @@ node_modules/
 .env
 loadtest/results/*.json
 questions.md
+loadtest/tokens.json

@@ -49,7 +49,7 @@ async function run() {
       await client.query("BEGIN");
       await client.query(sql);
       await client.query(
-        "INSERT INTO schema_migrations (filename) VALUES ($1)",
+        `INSERT INTO schema_migrations (filename) VALUES ($1)`,
         [file],
       );
 
