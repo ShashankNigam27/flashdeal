@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
-
 //1. describing what a valid environment looks like
 const schema = z.object({
     PORT: z.coerce.number().default(4000),
