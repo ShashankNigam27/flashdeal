@@ -6,7 +6,9 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { errorHandler } from './middlewares/error.js';
-
+import { requireAuth } from './middlewares/auth.js';
+import { authRouter } from './routes/auth.routes.js';
+import * as authController from './controllers/auth.controller.js';
 
 export const app = express();
 
@@ -25,7 +27,8 @@ app.get('/health', async(req, res) => {
 })
 
 //3 router below eg app.use('/api/v1/auth'), later
-
+app.use('/api/v1/auth', authRouter);
+app.get('/api/v1/me', requireAuth, authController.me);
 
 //4 404 for any route that didnt match above
 
