@@ -6,7 +6,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { errorHandler } from './middlewares/error.js';
-import { ApiError } from './utils/ApiError.js';
+
 
 export const app = express();
 
@@ -27,14 +27,16 @@ app.get('/health', async(req, res) => {
 //3 router below eg app.use('/api/v1/auth'), later
 
 
-
 //4 404 for any route that didnt match above
 
 app.use((req, res) => {
     res.status(404).json({error: {code: 'NOT_FOUND', message: 'Route Not Found'}});
 });
 
+
+
+
+
 //5 error handling 
 app.use(errorHandler);
-
 
