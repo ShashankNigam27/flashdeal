@@ -10,6 +10,7 @@ import { requireAuth } from './middlewares/auth.js';
 import { authRouter } from './routes/auth.routes.js';
 import { productsRouter } from './routes/product.routes.js';
 import * as authController from './controllers/auth.controller.js';
+import { salesRouter } from './routes/sales.routes.js';
 
 export const app = express();
 
@@ -31,6 +32,7 @@ app.get('/health', async(req, res) => {
 app.use('/api/v1/auth', authRouter);
 app.get('/api/v1/me', requireAuth, authController.me);
 app.use('/api/v1/products', productsRouter);
+app.use('/api/v1/sales', salesRouter);
 
 //4 404 for any route that didnt match above
 
