@@ -4,3 +4,4 @@ loadtest/results/*.json
 questions.md
 loadtest/tokens.json
 .env.test
+commands.txt
