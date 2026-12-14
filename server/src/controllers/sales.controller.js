@@ -1,5 +1,6 @@
 import { listActiveSales } from '../db/queries/sales.js';
 import * as salesService from '../services/sales.service.js';
+import * as buyService from '../services/buy.service.js';
 
 export async function listActive(req, res){
     const sales = await listActiveSales();
@@ -15,4 +16,12 @@ export async function getById(req, res){
 export async function create(req, res){
     const sale = await salesService.createSale(req.body);
     res.status(201).json({sale});
+}
+
+export async function buy(req, res){
+    const result = await buyService.buy({
+        userId: req.user.id,
+        saleId: req.params.id,
+    });
+    res.status(201).json(result);
 }

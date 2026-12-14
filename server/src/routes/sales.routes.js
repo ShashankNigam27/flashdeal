@@ -23,3 +23,4 @@ salesRouter.post(
     validate(saleSchema),
     salesController.create
 );
+salesRouter.post('/:id/buy',requireAuth, salesController.buy);
