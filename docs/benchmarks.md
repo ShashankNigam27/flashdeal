@@ -1,0 +1,46 @@
+## k6 load test: 1,000 buy attempts, 200 concurrent VUs, stock 50
+Median of 3 runs · Machine: Intel i5-10500H, 16 GB RAM, Windows 11 · Docker Postgres + Redis · PG_POOL_MAX=10
+
+| Version | Oversold units | Req/s | p50 | p95 | Errors |
+|---|---|---|---|---|---|
+| v1 naive | 950 | 183.6 | 1.09 s | 1.27 s | 0% |
+| v2 rowlock | | | | | |
+| v3 atomic | | | | | |
+| v4 redis | | | | | |
+
+### Notes
+
+**v1 naive: every buyer "succeeded"**
+- All 3 runs created exactly 1,000 orders for 50 units; no request ever received
+  `409 SOLD_OUT`.
+- Cause: a lost-update race. The naive strategy reads `stock_remaining`, computes
+  `stock - 1` in JavaScript, then writes it back in a separate query. Concurrent
+  requests read the same value (50) before any write lands, so each one writes 49
+  and creates an order.
+- `CHECK (stock_remaining >= 0)` never fired: every write stored a valid (but stale)
+  value. Constraints alone cannot prevent this race.
+- Confirmed independently by an automated test (`tests/concurrency.test.js`):
+  200 parallel buyers, 50 stock → 200 orders.
+
+**Load model: changed from 1,000 to 200 concurrent virtual users**
+- The first attempt used 1,000 VUs firing at the same instant. 71% of requests
+  failed with `connection refused` before reaching the app: the OS accept queue
+  (listen backlog) on Windows overflowed. Raising Node's backlog to 2048 did not
+  help on this machine.
+- This was a limit of the test machine, not the application. The model was changed
+  to `shared-iterations`: 200 concurrent VUs processing 1,000 buy attempts, each with
+  a distinct customer token. Result: 0% failed requests and comparable runs.
+  All later versions use this same model.
+
+**Latency of about 1 s is mostly pool queueing**
+- 200 concurrent requests share a pool of 10 Postgres connections, so most requests
+  wait for a free connection. The effect of pool size is measured separately in Phase 6.
+
+**Protocol**
+- Before every run: `loadtest/reset-sale.sql` deletes the sale's orders, restores
+  stock to 50 and keeps the sale window active.
+- Server started with `node src/server.js` (no watch mode). One run per command;
+  the median of 3 runs is reported. Run-to-run variance was 162–202 req/s.
+- Raw k6 summaries: `loadtest/results/v1-naive-{1,2,3}.json`.
+- Tooling note: k6's automatic extension resolution failed on this install;
+  runs use `K6_AUTO_EXTENSION_RESOLUTION=false`.

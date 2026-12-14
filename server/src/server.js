@@ -4,7 +4,7 @@ import {env} from './config/env.js';
 import {redis } from './config/redis.js';
 import {pool} from './config/db.js';
 
-const server = app.listen(env.PORT, () => {
+const server = app.listen({port: env.PORT, backlog: 2048}, () => {
     logger.info(`API listening on http://localhost:${env.PORT}`);
 
 });
