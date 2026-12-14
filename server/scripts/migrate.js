@@ -1,8 +1,10 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+
+dotenv.config({path: process.env.NODE_ENV === 'test' ? '.env.test' : '.env'});
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

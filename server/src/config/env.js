@@ -1,5 +1,8 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import { z } from 'zod';
+//tests use .env.test (test database) everything else uses env
+
+dotenv.config({path: process.env.NODE_ENV === 'test' ? '.env.test' : '.env'});
 
 //1. describing what a valid environment looks like
 const schema = z.object({
