@@ -63,3 +63,22 @@ Median of 3 runs · Machine: Intel i5-10500H, 16 GB RAM, Windows 11 · Docker Po
   versions are bottlenecked by queueing for the 10-connection pool.
 - v3's advantage should appear when many buyers succeed (high stock), where time
   spent holding the lock dominates.
+
+### Experiment: high stock (1,000), so every request takes the lock and writes
+Median of 3 runs, same load model (200 VUs, 1,000 attempts)
+
+| Version | Req/s | p50 | p95 |
+|---|---|---|---|
+| v2 rowlock | 181.0 | 1.06 s | 1.14 s |
+| v3 atomic | 202.3 | 946 ms | 1.05 s |
+
+- High-stock experiment uses `loadtest/reset-sale-1000.sql` instead of
+  `reset-sale.sql`.
+- v3: +12% throughput, −11% p50, −8% p95. The run ranges do not overlap
+  (v3 198–206 req/s vs v2 180–191 req/s).
+- Reason: v3 holds the row lock across 2 round trips (conditional UPDATE, INSERT)
+  instead of 3 (SELECT FOR UPDATE, UPDATE, INSERT).
+- At stock 50 the two were indistinguishable, so the benefit depends on how many
+  requests actually contend for the lock.
+
+
