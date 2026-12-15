@@ -2,6 +2,7 @@ import http from "k6/http";
 import { check } from "k6";
 import { SharedArray } from "k6/data";
 import exec from 'k6/execution';
+http.setResponseCallback(http.expectedStatuses(201, 409));
 
 //the 1000tokens your seed script wrote
 const tokens = new SharedArray("tokens", () =>

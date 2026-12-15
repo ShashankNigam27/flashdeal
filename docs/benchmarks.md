@@ -4,7 +4,7 @@ Median of 3 runs · Machine: Intel i5-10500H, 16 GB RAM, Windows 11 · Docker Po
 | Version | Oversold units | Req/s | p50 | p95 | Errors |
 |---|---|---|---|---|---|
 | v1 naive | 950 | 183.6 | 1.09 s | 1.27 s | 0% |
-| v2 rowlock | | | | | |
+| v2 rowlock | 0 | 662.1 | 244ms | 516ms | 0% |
 | v3 atomic | | | | | |
 | v4 redis | | | | | |
 
@@ -44,3 +44,13 @@ Median of 3 runs · Machine: Intel i5-10500H, 16 GB RAM, Windows 11 · Docker Po
 - Raw k6 summaries: `loadtest/results/v1-naive-{1,2,3}.json`.
 - Tooling note: k6's automatic extension resolution failed on this install;
   runs use `K6_AUTO_EXTENSION_RESOLUTION=false`.
+
+**v2 rowlock: oversell fixed**
+- `SELECT ... FOR UPDATE` inside a transaction serialises buyers on the sale row.
+  All 3 runs created exactly 50 orders; 950 requests correctly received `409 SOLD_OUT`.
+- Faster than v1, not slower: v1 wrote 1,000 orders because it never detected
+  that stock ran out, while v2 wrote 50 and rejected the rest after a cheap locked
+  read. The lock's cost shows in the waiting time of the 50 successful buyers.
+- k6 now treats 201 and 409 as expected responses (`http.expectedStatuses`),
+  so "Errors" only counts real failures. This does not change the v1 numbers
+  (v1 never returned 409).
