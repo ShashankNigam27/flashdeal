@@ -29,6 +29,6 @@ describe('buy under concurrency', () => {
         );
         console.log(`orders created: ${rows[0].orders} (stock was ${STOCK})`);
 
-        expect(rows[0].orders).toBeLessThanOrEqual(STOCK);
+        expect(rows[0].orders).toBe(STOCK);
     }, 30000);
 })
