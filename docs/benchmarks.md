@@ -5,7 +5,7 @@ Median of 3 runs · Machine: Intel i5-10500H, 16 GB RAM, Windows 11 · Docker Po
 |---|---|---|---|---|---|
 | v1 naive | 950 | 183.6 | 1.09 s | 1.27 s | 0% |
 | v2 rowlock | 0 | 662.1 | 244ms | 516ms | 0% |
-| v3 atomic | | | | | |
+| v3 atomic | 0 | 606.6 | 276ms | 483ms | 0% |
 | v4 redis | | | | | |
 
 ### Notes
@@ -54,3 +54,12 @@ Median of 3 runs · Machine: Intel i5-10500H, 16 GB RAM, Windows 11 · Docker Po
 - k6 now treats 201 and 409 as expected responses (`http.expectedStatuses`),
   so "Errors" only counts real failures. This does not change the v1 numbers
   (v1 never returned 409).
+
+**v3 atomic vs v2 rowlock: no meaningful difference at this load**
+- v3 checks and decrements stock in one conditional UPDATE
+  (`WHERE stock_remaining > 0`), so the lock is held for less time.
+- Medians were within run-to-run noise (v2 alone varied 602–696 req/s).
+- Reason: with stock 50, only 50 requests write; 950 are cheap rejections, and both
+  versions are bottlenecked by queueing for the 10-connection pool.
+- v3's advantage should appear when many buyers succeed (high stock), where time
+  spent holding the lock dominates.
