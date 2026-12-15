@@ -1,11 +1,13 @@
 import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
 import { naiveBuy } from "./strategies/naive.js";
+import { rowLockBuy } from "./strategies/rowlock.js";
 
 //strategy name -> function. in later phases i'll add rowlock, atomic, redis
 
 const strategies = {
     naive: naiveBuy,
+    rowlock: rowLockBuy,
     //here
 }
 
