@@ -11,7 +11,8 @@ const schema = z.object({
     REDIS_URL: z.string(),
     JWT_SECRET: z.string().min(16),
     JWT_EXPIRES_IN: z.string().default('1h'),
-    BUY_STRATEGY: z.enum(['naive', 'rowlock', 'atomic', 'redis']).default('naive'),
+    BUY_STRATEGY: z.enum(['naive','naive-tx', 'rowlock', 'atomic', 'redis']).default('naive'),
+    ISOLATION_LEVEL: z.enum(['READ COMMITTED', 'REPEATABLE READ', 'SERIALIZABLE']).default('READ COMMITTED'),
     PG_POOL_MAX: z.coerce.number().default(10),
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
