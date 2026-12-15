@@ -82,3 +82,19 @@ Median of 3 runs, same load model (200 VUs, 1,000 attempts)
   requests actually contend for the lock.
 
 
+### Experiment: connection pool size (v3 atomic, stock 50)
+
+| PG_POOL_MAX | Runs | Req/s | p50 | p95 |
+|---|---|---|---|---|
+| 5 | 1 | 544.9 | 310 ms | 576 ms |
+| 10 | 3 (median) | 638.5 | 259 ms | 457 ms |
+| 20 | 3 (median) | 603.8 | 296 ms | 486 ms |
+| 50 | 1 | 627.9 | 259 ms | 641 ms |
+
+- No throughput gain beyond ~10 connections: pool 10 vs 20 medians differ by
+  ~5%, smaller than run-to-run spread (pool 20 ranged 528–662 req/s).
+- 50 connections showed the highest p95: more concurrent transactions contend
+  for the same sale row inside Postgres instead of queueing in Node.
+- Single runs misled twice (a low pool-10 run, a high pool-20 run), so
+  conclusions use medians of 3.
+- Main benchmarks keep PG_POOL_MAX=10.
