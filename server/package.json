@@ -12,7 +12,8 @@
     "worker": "node --watch src/workers/order.worker.js",
     "migrate": "node scripts/migrate.js",
     "migrate:test": "cross-env NODE_ENV=test node scripts/migrate.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "reconcile": "node scripts/reconcile.js"
   },
   "keywords": [],
   "author": "",

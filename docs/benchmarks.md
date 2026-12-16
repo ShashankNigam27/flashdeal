@@ -6,7 +6,7 @@ Median of 3 runs · Machine: Intel i5-10500H, 16 GB RAM, Windows 11 · Docker Po
 | v1 naive | 950 | 183.6 | 1.09 s | 1.27 s | 0% |
 | v2 rowlock | 0 | 662.1 | 244ms | 516ms | 0% |
 | v3 atomic | 0 | 606.6 | 276ms | 483ms | 0% |
-| v4 redis | | | | | |
+| v4 redis + queue| 0 | 1350.4 | 124ms | 273ms | 0% |
 
 ### Notes
 
@@ -98,3 +98,16 @@ Median of 3 runs, same load model (200 VUs, 1,000 attempts)
 - Single runs misled twice (a low pool-10 run, a high pool-20 run), so
   conclusions use medians of 3.
 - Main benchmarks keep PG_POOL_MAX=10.
+
+### v4: Redis reservation + BullMQ worker
+
+- Stock lives in Redis; a Lua script checks and decrements atomically (one step).
+- Buyers get 202 RESERVED immediately; a worker writes orders to Postgres in the background.
+- Failed jobs retry 5x with exponential backoff; on final failure the unit is released
+  back to Redis (compensation). Verified live: a buggy worker returned the unit correctly.
+- Reconciliation after each run (total - redis stock = orders, pg stock = redis stock,
+  no oversell): passed 3/3.
+- Median of 3: 1350 req/s, ~2.2x v3. Runs rose 1097 -> 1350 -> 1714 (warm-up effect:
+  JIT + connections); future runs should do one discarded warm-up run first.
+- The bottleneck has moved from the DB row lock to the single Node process: p50 ≈ 200
+  in-flight / throughput (Little's Law). The next step would be scaling out Node processes.

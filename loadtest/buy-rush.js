@@ -2,7 +2,7 @@ import http from "k6/http";
 import { check } from "k6";
 import { SharedArray } from "k6/data";
 import exec from 'k6/execution';
-http.setResponseCallback(http.expectedStatuses(201, 409));
+http.setResponseCallback(http.expectedStatuses(201, 202, 409));
 
 //the 1000tokens your seed script wrote
 const tokens = new SharedArray("tokens", () =>
@@ -29,7 +29,7 @@ export default function () {
     headers: { Authorization: `Bearer ${token}` },
   });
   check(res, {
-    "bought (201)": (r) => r.status === 201,
+    "bought (201/202)": (r) => r.status === 201 || r.status === 202,
     "sold out (409)": (r) => r.status === 409,
   });
 }
