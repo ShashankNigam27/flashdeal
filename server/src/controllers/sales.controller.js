@@ -19,9 +19,6 @@ export async function create(req, res){
 }
 
 export async function buy(req, res){
-    const result = await buyService.buy({
-        userId: req.user.id,
-        saleId: req.params.id,
-    });
-    res.status(201).json(result);
+    const result = await buyService.buy({ userId: req.user.id, saleId: req.params.id });
+res.status(result.status === "RESERVED" ? 202 : 201).json(result);
 }

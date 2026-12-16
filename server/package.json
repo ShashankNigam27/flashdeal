@@ -9,7 +9,7 @@
   "scripts": {
     "test": "vitest run",
     "dev": "node --watch src/server.js",
-    "worker": "node --watch src/queues/order.worker.js",
+    "worker": "node --watch src/workers/order.worker.js",
     "migrate": "node scripts/migrate.js",
     "migrate:test": "cross-env NODE_ENV=test node scripts/migrate.js",
     "seed": "node scripts/seed.js"

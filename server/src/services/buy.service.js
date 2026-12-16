@@ -4,6 +4,7 @@ import { naiveBuy } from "./strategies/naive.js";
 import { rowLockBuy } from "./strategies/rowlock.js";
 import { atomicBuy } from "./strategies/atomic.js";
 import { naiveTxBuy } from './strategies/naive-tx.js';
+import { redisBuy } from "./strategies/redis.js";
 
 //strategy name -> function. in later phases i'll add rowlock, atomic, redis
 
@@ -12,6 +13,7 @@ const strategies = {
     rowlock: rowLockBuy,
     atomic: atomicBuy,
     'naive-tx': naiveTxBuy,
+    redis: redisBuy,
 
     //here
 }
