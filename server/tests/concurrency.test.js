@@ -9,6 +9,7 @@ import { ordersQueue, queueConnection } from "../src/queues/orders.queue.js";
 import { createOrder } from "../src/workers/createOrder.js";
 import { primeStock } from "../src/services/stock.service.js";
 import { resetDb, createCustomers, createActiveSale, closeConnections } from "./helpers.js";
+import { redis } from "../src/config/redis.js";
 
 async function waitForQueueDrain(timeoutMs = 10000) {
   const start = Date.now();
@@ -30,9 +31,10 @@ describe("buy under concurrency", () => {
       concurrency: 5,
     });
   });
-
+  
   beforeEach(async () => {
     await resetDb();
+    await redis.flushdb();
     await ordersQueue.obliterate({ force: true });
   });
 
@@ -75,4 +77,32 @@ describe("buy under concurrency", () => {
     console.log(`orders created: ${rows[0].orders} (stock was ${STOCK})`);
     expect(rows[0].orders).toBe(STOCK);
   }, 30000);
+  it("same idempotency key fired 10x in parallel creates exactly one order", async () => {
+  const [token] = await createCustomers(1);
+  const saleId = await createActiveSale(50);
+  if (env.BUY_STRATEGY === "redis") await primeStock(saleId);
+
+  const responses = await Promise.all(
+    Array.from({ length: 10 }, () =>                     
+      request(app)
+        .post(`/api/v1/sales/${saleId}/buy`)
+        .set("Authorization", `Bearer ${token}`)
+        .set("Idempotency-Key", "same-key"),                      
+    ),
+  );
+
+  if (env.BUY_STRATEGY === "redis") await waitForQueueDrain();
+
+  const codes = responses.map((r) => r.status);
+  console.log("idempotency codes:", codes);
+
+  // every response is either a success (real or replayed) or "in progress"
+  for (const c of codes) expect([201, 202, 409]).toContain(c);
+
+  const { rows } = await pool.query(
+    "SELECT count(*)::int AS orders FROM orders WHERE sale_id = $1",
+    [saleId],
+  );
+  expect(rows[0].orders).toBe(1);                       // hint: how many orders should exist?
+}, 30000);
 });
