@@ -4,6 +4,7 @@ import {z} from 'zod';
 import { validate } from "../middlewares/validate.js";
 import { idempotency } from "../middlewares/idempotency.js";
 import * as salesController from "../controllers/sales.controller.js";
+import { rateLimit } from "../middlewares/rateLimit.js";
 
 const saleSchema = z.object({
     productId: z.number().int().positive(),
@@ -24,4 +25,4 @@ salesRouter.post(
     validate(saleSchema),
     salesController.create
 );
-salesRouter.post('/:id/buy',requireAuth, idempotency, salesController.buy);
+salesRouter.post('/:id/buy',requireAuth, rateLimit({ name: "buy", limit: 5, windowSec: 10 }),idempotency, salesController.buy);

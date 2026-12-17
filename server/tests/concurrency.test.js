@@ -98,7 +98,7 @@ describe("buy under concurrency", () => {
   console.log("idempotency codes:", codes);
 
   // every response is either a success (real or replayed) or "in progress"
-  for (const c of codes) expect([201, 202, 409]).toContain(c);
+  for (const c of codes) expect([201, 202, 409, 429]).toContain(c);
 
   const { rows } = await pool.query(
     "SELECT count(*)::int AS orders FROM orders WHERE sale_id = $1",
@@ -128,5 +128,27 @@ describe("buy under concurrency", () => {
     "SELECT count(*)::int AS orders FROM orders WHERE sale_id = $1", [saleId]);
   expect(rows[0].orders).toBe(1);                   // max per customer
 }, 30000);
+  it("rate limits a user after 5 attempts in the window", async()=> {
+    const [token] = await createCustomers(1);
+    const saleId = await createActiveSale(50);
+    if(env.BUY_STRATEGY==="redis") await primeStock(saleId);
 
+    const responses = await Promise.all(
+      Array.from({length: 8}, (_, i) => 
+        request(app)
+        .post(`/api/v1/sales/${saleId}/buy`)
+        .set("Authorization", `Bearer ${token}`)
+        .set("Idempotency-Key", `rl-${i}`),
+      ),
+    );
+    if(env.BUY_STRATEGY==="redis") await waitForQueueDrain();
+
+    const codes = responses.map((r) => r.status);
+
+    console.log("rate-limit codes: ", codes);
+    const limited = codes.filter((c) => c === 429).length;
+  expect(limited).toBe(3);                                    
+  expect(responses.find((r) => r.status === 429).headers["retry-after"]).toBeDefined();
+}, 30000);
+  
 });
