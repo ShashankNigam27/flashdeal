@@ -1,7 +1,7 @@
 import { pool } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
 
-export async function atomicBuy({ userId, saleId }) {
+export async function atomicBuy({ userId, saleId, idempotencyKey }) {
   const client = await pool.connect();
 
   try {
@@ -44,11 +44,11 @@ export async function atomicBuy({ userId, saleId }) {
     }
     const result = await client.query(
       `
-        INSERT INTO orders (user_id, sale_id, strategy)
-        VALUES ($1, $2, 'atomic')
+        INSERT INTO orders (user_id, sale_id, strategy, idempotency_key)
+        VALUES ($1, $2, 'atomic', $3)
         RETURNING id
         `,
-      [userId, saleId],
+      [userId, saleId, idempotencyKey],
     );
 
     await client.query("COMMIT");

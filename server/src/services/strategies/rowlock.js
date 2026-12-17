@@ -1,7 +1,7 @@
 import {pool} from '../../config/db.js';
 import {ApiError} from '../../utils/ApiError.js';
 
-export async function rowLockBuy({userId, saleId}){
+export async function rowLockBuy({userId, saleId, idempotencyKey}){
     const client = await pool.connect();
 
     try {
@@ -34,10 +34,10 @@ export async function rowLockBuy({userId, saleId}){
             `, [saleId]);
 
         const result = await client.query(`
-        INSERT INTO orders (user_id, sale_id, strategy)
-        VALUES ($1, $2, 'rowlock')
+        INSERT INTO orders (user_id, sale_id, strategy, idempotency_key)
+        VALUES ($1, $2, 'rowlock', $3)
         RETURNING id
-        `, [userId, saleId]);
+        `, [userId, saleId, idempotencyKey]);
 
 
         await client.query('COMMIT');

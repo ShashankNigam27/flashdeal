@@ -15,6 +15,7 @@ const worker = new Worker("orders", async (job) => createOrder(job.data), {
 worker.on("completed", (job) => logger.info({ jobId: job.id }, "order created"));
 
 worker.on("failed", async (job, err) => {
+  
   logger.error({ jobId: job?.id, err }, "order job failed");
   // last attempt? -> compensation
   if (job && job.attemptsMade >= job.opts.attempts) {          

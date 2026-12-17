@@ -18,12 +18,12 @@ const strategies = {
     //here
 }
 
-export async function buy({userId, saleId}){
+export async function buy({userId, saleId, idempotencyKey}){
     const strategy = strategies[env.BUY_STRATEGY];
 
     if(!strategy){
         throw new ApiError(500, 'UNKNOWN_STRATEGY', `NO strategy named ${env.BUY_STRATEGY}`);
     }
 
-    return strategy({userId, saleId});
+    return strategy({userId, saleId, idempotencyKey});
 }

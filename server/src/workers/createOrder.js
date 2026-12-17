@@ -1,6 +1,6 @@
 import { pool } from "../config/db.js";
 
-export async function createOrder({ userId, saleId }) {
+export async function createOrder({ userId, saleId, idempotencyKey }) {
   const client = await pool.connect();                          
   try {
     await client.query("BEGIN");
@@ -14,7 +14,7 @@ export async function createOrder({ userId, saleId }) {
     if (updated.rowCount === 0) throw new Error(`DB has no stock for sale ${saleId}`);  
 
     await client.query(
-      `INSERT INTO orders (user_id, sale_id, strategy) VALUES ($1, $2, 'redis')`, [userId, saleId],     
+      `INSERT INTO orders (user_id, sale_id, strategy, idempotency_key) VALUES ($1, $2, 'redis', $3)`, [userId, saleId, idempotencyKey ?? null],     
     );
     await client.query("COMMIT");                             
   } catch (err) {
