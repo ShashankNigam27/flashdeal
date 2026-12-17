@@ -106,4 +106,27 @@ describe("buy under concurrency", () => {
   );
   expect(rows[0].orders).toBe(1);                       
 }, 30000);
+  it("one customer can buy only one unit", async() => {
+    const [token] = await createCustomers(1);
+    const saleId = await createActiveSale(50);
+    if(env.BUY_STRATEGY === "redis") await primeStock(saleId);
+
+    const responses = await Promise.all(
+      Array.from({length: 5}, (_, i) => 
+        request(app)
+          .post(`/api/v1/sales/${saleId}/buy`)
+          .set("Authorization", `Bearer ${token}`)
+          .set("Idempotency-Key", `key-${i}`),
+      ),
+    );
+    if (env.BUY_STRATEGY === "redis") await waitForQueueDrain();
+
+  const codes = responses.map((r) => r.status);
+  console.log("one-per-user codes:", codes, responses.map((r) => r.body?.error?.code));
+
+  const { rows } = await pool.query(
+    "SELECT count(*)::int AS orders FROM orders WHERE sale_id = $1", [saleId]);
+  expect(rows[0].orders).toBe(1);                   // max per customer
+}, 30000);
+
 });
