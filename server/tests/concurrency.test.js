@@ -77,6 +77,7 @@ describe("buy under concurrency", () => {
     console.log(`orders created: ${rows[0].orders} (stock was ${STOCK})`);
     expect(rows[0].orders).toBe(STOCK);
   }, 30000);
+
   it("same idempotency key fired 10x in parallel creates exactly one order", async () => {
   const [token] = await createCustomers(1);
   const saleId = await createActiveSale(50);
@@ -103,6 +104,6 @@ describe("buy under concurrency", () => {
     "SELECT count(*)::int AS orders FROM orders WHERE sale_id = $1",
     [saleId],
   );
-  expect(rows[0].orders).toBe(1);                       // hint: how many orders should exist?
+  expect(rows[0].orders).toBe(1);                       
 }, 30000);
 });

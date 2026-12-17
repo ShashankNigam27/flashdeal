@@ -4,6 +4,7 @@ import { pool } from "../config/db.js";
 //Key naming: one redis key per sale, keep it in one place so every file uses the same name
 
 export const stockKey = (saleId) => `stock:sale:${saleId}`;
+export const buyersKey = (saleId) => `sale:${saleId}:buyers`;
 
 export async function primeStock(saleId) {
   //Read stock_remaining for this sale from postgres
@@ -16,22 +17,27 @@ export async function primeStock(saleId) {
 
   //2 Write it into redis (plain set overwrites any old value, which is what a reset wants)
   await redis.set(stockKey(saleId), rows[0].stock_remaining);
+  await redis.del(buyersKey(saleId));
   return rows[0].stock_remaining;
 }
 
 const RESERVE_LUA = `
-    local stock = redis.call('GET', KEYS[1])
-    if not stock then return -2 end
-    if tonumber(stock) <= 0 then return -1 end
-    return redis.call('DECR', KEYS[1])
+  if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 1 then return -3 end
+  local stock = redis.call('GET', KEYS[1])
+  if not stock then return -2 end
+  if tonumber(stock) <= 0 then return -1 end
+  redis.call('SADD', KEYS[2], ARGV[1])
+  return redis.call('DECR', KEYS[1])
 `;
 
-export async function reserve(saleId){
+export async function reserve(saleId, userId){
     //eval(script, numberOfKeys, key1, ...)
-    return redis.eval(RESERVE_LUA, 1, stockKey(saleId));
+    return redis.eval(RESERVE_LUA, 2, stockKey(saleId), buyersKey(saleId), userId);
 }
 
-export async function release(saleId){
+export async function release(saleId, userId){
     //compensation: give the unit back
-    return redis.incr(stockKey(saleId));
+    await redis.incr(stockKey(saleId));
+    await redis.srem(buyersKey(saleId), userId);
+    
 }

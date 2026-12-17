@@ -19,7 +19,7 @@ worker.on("failed", async (job, err) => {
   logger.error({ jobId: job?.id, err }, "order job failed");
   // last attempt? -> compensation
   if (job && job.attemptsMade >= job.opts.attempts) {          
-    await release(job.data.saleId);
+    await release(job.data.saleId, job.data.userId);
     logger.warn({ saleId: job.data.saleId }, "unit released back to redis");
   }
 });
