@@ -1,5 +1,6 @@
 import { findProductById, createProduct, listProducts } from '../db/queries/products.js';
 import {ApiError} from  '../utils/ApiError.js';
+import { cached, cacheKeys } from "../utils/cache.js";
 
 //show me the products(page by page)
 export async function list(req, res){
@@ -12,7 +13,7 @@ export async function list(req, res){
 
 //2 show the product 5
 export async function getById(req, res){
-    const product = await findProductById(req.params.id);
+    const product = await cached(cacheKeys.product(req.params.id), 30, () => findProductById(req.params.id));
     if(!product) throw new ApiError(404, 'NOT_FOUND', 'Product Not Found');
     res.json({product});
 

@@ -15,6 +15,7 @@ const schema = z.object({
     ISOLATION_LEVEL: z.enum(['READ COMMITTED', 'REPEATABLE READ', 'SERIALIZABLE']).default('READ COMMITTED'),
     PG_POOL_MAX: z.coerce.number().default(10),
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    CACHE_ENABLED: z.enum(["true", "false"]).default("true"),
 });
 
 //2. check process.env against the schema, without throwing
